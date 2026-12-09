@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllHexes, saveHex, hexExists } from "@/lib/kv";
 import { createHexSchema, Hex } from "@/lib/schemas";
+import { refuseUnlessWriteSecret } from "@/lib/write-auth";
 
 /**
  * GET /api/hexes - List all hexes
@@ -38,6 +39,9 @@ export async function GET(request: NextRequest) {
  * POST /api/hexes - Create a new hex
  */
 export async function POST(request: NextRequest) {
+  const refused = refuseUnlessWriteSecret(request);
+  if (refused) return refused;
+
   try {
     const body = await request.json();
     const result = createHexSchema.safeParse(body);

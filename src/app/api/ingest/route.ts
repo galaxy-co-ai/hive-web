@@ -4,6 +4,7 @@ import * as cheerio from "cheerio";
 import { processDocument, ProcessDocumentInput } from "@/lib/ai-processor";
 import { saveHex, bulkSaveHexes, getAllHexes } from "@/lib/kv";
 import { Hex } from "@/lib/schemas";
+import { refuseUnlessWriteSecret } from "@/lib/write-auth";
 
 interface SuccessResponse {
   success: true;
@@ -117,6 +118,9 @@ async function processFile(
 export async function POST(
   request: NextRequest
 ): Promise<NextResponse<ApiResponse>> {
+  const refused = refuseUnlessWriteSecret(request);
+  if (refused) return refused;
+
   try {
     const contentType = request.headers.get("content-type") || "";
 

@@ -17,8 +17,11 @@ lists, no history.
   `UPSTASH_REDIS_REST_TOKEN`, so a leftover `KV_*` var wins silently.
 - **There is one Redis database and no local stand-in.** `pnpm dev` and `pnpm start` talk to
   whatever the env vars point at. Any write route changes real data.
-- **The seed and ingest routes change real data or spend API credit.** Do not call them against
-  a shared database without being asked, and do not expose them further.
+- **Write routes and both ingest routes need `HIVE_WRITE_SECRET`** in the `x-hive-write-secret`
+  header (`src/lib/write-auth.ts`). Unset means 503. Call the check first in any new route that
+  writes, fetches a URL or spends API credit. The builder and ingest UI send no header yet, so
+  saving from the browser is refused. Do not call these routes against a shared database
+  without being asked.
 - **`GET /api/seed` only reports status.** Importing needs `POST /api/seed`.
 - **Ingest needs `ANTHROPIC_API_KEY`.** `src/lib/ai-processor.ts` builds the SDK client with no
   arguments, so the key comes from the environment and nothing checks it at startup.
