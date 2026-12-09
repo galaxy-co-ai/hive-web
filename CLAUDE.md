@@ -1,81 +1,37 @@
-# Hive Web - Project Instructions
+# Hive Web
 
-## What Is This?
+Web app for browsing (viewer) and building (builder) Hive navigation graphs. The graph engine and
+MCP server live in the sibling repo `galaxy-co-ai/hive-mcp`. Keep this file at 60 lines or fewer:
+traps, invariants and conventions that differ from defaults. No directory trees, no dependency
+lists, no history.
 
-Web app for browsing and building Hive navigation graphs. Two main features:
-1. **Viewer** - Browse hexes, search by intent, view contents, navigate edges
-2. **Builder** - Create/edit hexes with 4-step guided wizard
+- **Start every session with `docs/STATE.md`.**
+- **Reference** (API route table, env vars, first-time setup): `docs/architecture.md`.
+- **Shared permissions** are in `.claude/settings.json`. Personal ones go in
+  `.claude/settings.local.json`, which is not committed.
 
-## Tech Stack
+## Traps
 
-- Next.js 16 (App Router)
-- Tailwind CSS v4
-- shadcn/ui components
-- Upstash Redis for storage
-- Zod for validation
-
-## Project Structure
-
-```
-src/
-├── app/
-│   ├── api/
-│   │   ├── hexes/          # CRUD routes
-│   │   ├── query/          # Semantic search
-│   │   └── seed/           # Import constitution hexes
-│   ├── viewer/             # Browse hexes
-│   └── builder/            # Create/edit hexes
-├── components/
-│   ├── ui/                 # shadcn components
-│   ├── viewer/             # HexGrid, HexCard, etc.
-│   └── builder/            # Wizard steps
-└── lib/
-    ├── kv.ts               # Upstash Redis wrapper
-    ├── hive-query.ts       # Query logic (ported from hive)
-    └── schemas.ts          # Zod schemas
-```
-
-## Commands
-
-```bash
-pnpm dev       # Start dev server
-pnpm build     # Build for production
-pnpm lint      # Run ESLint
-```
-
-## Environment Variables
-
-Required:
-- `UPSTASH_REDIS_REST_URL` - Redis URL from Upstash
-- `UPSTASH_REDIS_REST_TOKEN` - Redis token from Upstash
-
-## API Routes
-
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/api/hexes` | GET | List all hexes |
-| `/api/hexes` | POST | Create hex |
-| `/api/hexes/[id]` | GET | Get hex |
-| `/api/hexes/[id]` | PUT | Update hex |
-| `/api/hexes/[id]` | DELETE | Delete hex |
-| `/api/query` | POST | Semantic search |
-| `/api/seed` | POST | Import constitution hexes |
-| `/api/seed?clear=true` | POST | Clear and reimport |
-
-## First-Time Setup
-
-1. Create Upstash Redis database
-2. Copy `.env.example` to `.env.local` and fill in values
-3. Run `pnpm dev`
-4. Visit `http://localhost:3000/api/seed` to import hexes
-5. Browse at `http://localhost:3000/viewer`
-
-## Constitution Integration
-
-The seed data contains all 19 engineering constitution hexes from the hive package. Query with intents like "button styling" or "database schema" to test semantic matching.
-
-## Gotchas
-
-- Vercel KV was deprecated; we use Upstash Redis directly
-- API routes fetch their own base URL which differs between local and Vercel
-- SearchBar uses debounced updates to avoid spamming queries
+- **Storage is Upstash Redis, called directly.** Vercel KV was deprecated. `src/lib/kv.ts` reads
+  `KV_REST_API_URL` / `KV_REST_API_TOKEN` first and falls back to `UPSTASH_REDIS_REST_URL` /
+  `UPSTASH_REDIS_REST_TOKEN`, so a leftover `KV_*` var wins silently.
+- **There is one Redis database and no local stand-in.** `pnpm dev` and `pnpm start` talk to
+  whatever the env vars point at. Any write route changes real data.
+- **The seed and ingest routes change real data or spend API credit.** Do not call them against
+  a shared database without being asked, and do not expose them further.
+- **`GET /api/seed` only reports status.** Importing needs `POST /api/seed`.
+- **Ingest needs `ANTHROPIC_API_KEY`.** `src/lib/ai-processor.ts` builds the SDK client with no
+  arguments, so the key comes from the environment and nothing checks it at startup.
+- **Seed data is a hand copy.** The 19 constitution hexes in `src/app/api/seed/route.ts` were
+  pasted from `hive-mcp/hexes/*.json`. A change there does not arrive here by itself.
+- **Query logic is a hand port.** `src/lib/hive-query.ts` (including `CONCEPT_MAP`) and
+  `src/lib/schemas.ts` mirror `hive-mcp/src/core/`. Change both repos or note the drift in
+  `docs/STATE.md`.
+- **Viewer and builder pages read Redis in server components** through `src/lib/kv.ts`, not through
+  the app's own API routes. Keep it that way: a server-side fetch to the app's own base URL
+  differs between local and Vercel.
+- **SearchBar debounces** its URL updates so typing does not fire a query per key. Keep the
+  debounce when touching `src/components/viewer/search-bar.tsx`.
+- **Hex ids** must match `^[a-z0-9-]+$` (`createHexSchema`); edges point at ids, so renaming a hex
+  breaks every edge that targets it.
+- **README says `npm` and `app/page.tsx`.** The repo uses pnpm and the source root is `src/app/`.
