@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getHex, saveHex, deleteHex } from "@/lib/kv";
 import { updateHexSchema, Hex } from "@/lib/schemas";
+import { refuseUnlessWriteSecret } from "@/lib/write-auth";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -35,6 +36,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
  * PUT /api/hexes/[id] - Update a hex
  */
 export async function PUT(request: NextRequest, { params }: RouteParams) {
+  const refused = refuseUnlessWriteSecret(request);
+  if (refused) return refused;
+
   try {
     const { id } = await params;
     const existingHex = await getHex(id);
@@ -81,6 +85,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
  * DELETE /api/hexes/[id] - Delete a hex
  */
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  const refused = refuseUnlessWriteSecret(request);
+  if (refused) return refused;
+
   try {
     const { id } = await params;
     const deleted = await deleteHex(id);

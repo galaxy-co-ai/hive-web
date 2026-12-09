@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { bulkSaveHexes, clearAllHexes, getAllHexes } from "@/lib/kv";
 import { hexSchema, Hex } from "@/lib/schemas";
+import { refuseUnlessWriteSecret } from "@/lib/write-auth";
 
 // Engineering constitution hexes embedded directly
 // These are the seed data from hive/hexes/*.json
@@ -1014,6 +1015,9 @@ Applied when planning features or defining MVP scope.
  * Optional: ?clear=true to clear existing data first
  */
 export async function POST(request: Request) {
+  const refused = refuseUnlessWriteSecret(request);
+  if (refused) return refused;
+
   try {
     const url = new URL(request.url);
     const shouldClear = url.searchParams.get("clear") === "true";

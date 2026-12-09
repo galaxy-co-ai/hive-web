@@ -11,6 +11,11 @@ Storage, one pair required (`src/lib/kv.ts` checks the `KV_*` pair first):
 - `UPSTASH_REDIS_REST_TOKEN` - Redis token from Upstash
 - `KV_REST_API_URL`, `KV_REST_API_TOKEN` - the names the Vercel integration injects
 
+Write protection (`src/lib/write-auth.ts`, see the README):
+
+- `HIVE_WRITE_SECRET` - required by every write route and both ingest routes, sent in the
+  `x-hive-write-secret` header. Unset means those routes answer 503.
+
 Corrected: the old list left out `ANTHROPIC_API_KEY`, which document ingest needs
 (`src/lib/ai-processor.ts`).
 

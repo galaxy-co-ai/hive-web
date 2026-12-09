@@ -4,6 +4,7 @@ import * as cheerio from "cheerio";
 import { processDocument, ProcessDocumentInput } from "@/lib/ai-processor";
 import { saveHex, bulkSaveHexes, getAllHexes } from "@/lib/kv";
 import { Hex } from "@/lib/schemas";
+import { refuseUnlessWriteSecret } from "@/lib/write-auth";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
@@ -100,6 +101,9 @@ function sendEvent(controller: ReadableStreamDefaultController, event: ProgressE
  * Returns Server-Sent Events with progress and final results.
  */
 export async function POST(request: NextRequest) {
+  const refused = refuseUnlessWriteSecret(request);
+  if (refused) return refused;
+
   const contentType = request.headers.get("content-type") || "";
 
   if (!contentType.includes("multipart/form-data")) {
